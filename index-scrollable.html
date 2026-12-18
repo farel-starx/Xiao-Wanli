@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#171717">
+<title>Guo & Wang — Book Reader</title>
+<style>
+:root{--bg:#171717;--panel:#222;--paper:#f4ecd9;--ink:#30291f;--muted:#aaa;--accent:#c49a63}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#eee;font:15px/1.5 Georgia,serif;min-height:100vh}
+button,input{font:inherit}button{border:1px solid #555;background:#292929;color:#eee;border-radius:10px;padding:10px 14px;cursor:pointer}button:disabled{opacity:.35;cursor:default}
+.top{height:58px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-bottom:1px solid #333;font-family:system-ui,sans-serif}
+.brand{font-weight:700;letter-spacing:.04em}.tools{display:flex;gap:8px;align-items:center}
+main{max-width:1100px;margin:auto;padding:18px 14px 24px}
+.welcome{max-width:600px;margin:12vh auto;text-align:center;font-family:system-ui,sans-serif}.welcome h1{font:normal 34px Georgia,serif;margin-bottom:8px}.welcome p{color:#bbb}
+.primary{background:var(--accent);border-color:var(--accent);color:#21180e;font-weight:700}
+#file{display:none}.stage{display:none;align-items:center;justify-content:center;gap:14px;min-height:70vh}
+.book{width:min(760px,calc(100vw - 32px));height:min(690px,calc(100dvh - 180px));min-height:440px;position:relative;perspective:1800px;filter:drop-shadow(0 18px 24px #0008)}
+.paper{position:absolute;inset:0;background:var(--paper);color:var(--ink);border-radius:5px 14px 14px 5px;overflow:hidden;box-shadow:inset 12px 0 18px #00000012,inset -2px 0 4px #00000012}
+.paper:before{content:"";position:absolute;left:0;top:0;bottom:0;width:22px;background:linear-gradient(90deg,#00000016,transparent);pointer-events:none}
+.pagecontent{height:100%;padding:clamp(24px,5vw,58px) clamp(28px,7vw,76px) 56px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;white-space:normal;font-size:clamp(15px,1.65vw,18px);line-height:1.8;text-align:justify;overflow-wrap:anywhere;scrollbar-width:thin}
+.pagecontent p{margin:0 0 1em}.pagecontent h1,.pagecontent h2,.pagecontent h3{text-align:center;line-height:1.35;margin:0 0 1.2em}
+.pageno{position:absolute;bottom:15px;left:0;right:0;text-align:center;color:#8b7d69;font:12px system-ui}
+.turn{animation:turn .38s ease}@keyframes turn{0%{transform:rotateY(0);opacity:1}45%{transform:rotateY(-75deg);opacity:.5}100%{transform:rotateY(0);opacity:1}}
+.controls{display:flex;justify-content:center;align-items:center;gap:12px;margin:18px auto 10px;font-family:system-ui,sans-serif}
+#counter{color:#bbb;min-width:100px;text-align:center;font-variant-numeric:tabular-nums}
+.progress{height:3px;background:#444;border-radius:9px;overflow:hidden;max-width:760px;margin:12px auto}.progress span{display:block;height:100%;width:0;background:var(--accent)}
+.bottom{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:14px auto;font-family:system-ui,sans-serif}
+.small{font-size:12px;color:#999;text-align:center;font-family:system-ui,sans-serif}
+#cover{display:none;min-height:calc(100dvh - 58px);align-items:center;justify-content:center;padding:24px 16px;text-align:center}
+.cover-wrap{width:min(330px,78vw);margin:auto}.cover-art{display:block;width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:8px;box-shadow:0 22px 50px #0009}.cover-title{font:clamp(24px,6vw,34px) Georgia,serif;color:#f4ecd9;margin:20px 0 5px}.cover-sub{color:#c8b99e;letter-spacing:.08em;font:12px system-ui,sans-serif;margin:0 0 18px}.cover-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+#toc{display:none;position:fixed;inset:0;background:#000b;z-index:5;padding:18px;align-items:center;justify-content:center}#tocbox{background:#f4ecd9;color:#30291f;width:min(560px,94vw);max-height:min(82dvh,760px);padding:22px;border-radius:14px;overflow:auto;box-shadow:0 20px 60px #0008}#tocbox h2{font:25px Georgia;margin:12px 0 18px;text-align:center}#toclist button{display:block;width:100%;text-align:left;margin:5px 0;background:transparent;color:#30291f;border:0;border-bottom:1px solid #ded2bd;border-radius:0;padding:12px 8px}#toclist button:hover{background:#e9dfcd}#toclist button.section{font-weight:700;color:#8a6339;margin-top:14px}
+.turn-next{animation:slideNext .22s ease-out}.turn-prev{animation:slidePrev .22s ease-out}@keyframes slideNext{from{opacity:.55;transform:translateX(18px)}to{opacity:1;transform:translateX(0)}}@keyframes slidePrev{from{opacity:.55;transform:translateX(-18px)}to{opacity:1;transform:translateX(0)}}
+body.light{--bg:#e7e1d6}body.light .top{color:#24201a;border-color:#c8c0b3}body.light button{background:#fff;color:#24201a;border-color:#c8c0b3}body.light #counter{color:#555}body.light .small{color:#666}
+@media(max-width:600px){.stage{min-height:65vh}.book{height:calc(100dvh - 230px);min-height:390px}.pagecontent{padding:28px 30px 56px;font-size:15px;line-height:1.72}.side{display:none}.top{padding:0 12px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="brand">GUO & WANG <span style="color:#999;font-weight:400">/ READER</span></div><div class="tools"><button id="tocbtn" style="display:none">Daftar isi</button><button id="theme">☼</button></div></header>
+<main>
+<section class="welcome" id="welcome">
+  <div style="font-size:42px">📖</div><h1>Guo & Wang</h1><p>Reader mode · tampilan buku dengan pergantian halaman</p>
+  <label class="primary" for="file" style="display:inline-block;padding:13px 20px;border-radius:10px;cursor:pointer">Pilih file DOCX</label>
+  <input id="file" type="file" accept=".docx">
+  <p class="small" style="margin-top:18px">Pilih file DOCX sekali. File disimpan di browser ini agar tetap tersedia saat dibuka kembali; tidak diunggah ke server.</p>
+  <p class="small">Tips: gunakan file DOCX lengkap agar semua bagian bisa dibaca.</p>
+</section>
+<section id="cover">
+ <div class="cover-wrap">
+  <img class="cover-art" src="assets/cover.png" alt="Cover 小郭 & 王万里">
+  <h1 class="cover-title">小郭 & 王万里</h1>
+  <p class="cover-sub">XIAO GUO & WANG WANLI</p>
+  <div class="cover-actions"><button class="primary" id="readbtn">Lanjut membaca</button><button id="coverToc">Daftar isi</button></div>
+ </div>
+</section>
+<section class="stage" id="stage">
+  <button class="side" id="prev" aria-label="Halaman sebelumnya">‹</button>
+  <div class="book"><div class="paper" id="paper"><div class="pagecontent" id="content"></div><div class="pageno" id="pageno"></div></div></div>
+  <button class="side" id="next" aria-label="Halaman berikutnya">›</button>
+</section>
+<div class="progress" id="progressbox" style="display:none"><span id="progress"></span></div>
+<div class="controls" id="controls" style="display:none"><button id="prev2">← Sebelumnya</button><span id="counter">1 / 1</span><button id="next2">Berikutnya →</button></div>
+<div class="bottom" id="bottom" style="display:none"><button id="fontminus">A−</button><button id="fontplus">A+</button><button id="back">Ganti file</button></div>
+<p class="small" id="hint" style="display:none">Pakai tombol panah kiri/kanan di keyboard atau geser halaman di layar.</p>
+</main>
+<div id="toc"><div id="tocbox"><div style="display:flex;justify-content:space-between;align-items:center"><span style="font:12px system-ui;letter-spacing:.12em;color:#8a6339">GUO & WANG</span><button id="closetoc">Tutup ✕</button></div><h2>Daftar isi</h2><div id="toclist"></div></div></div>
+<script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+let pages=[],current=0,fontSize=18,paragraphs=[],startX=0,tocEntries=[],lastDirection=1;
+const pageSize=1450;
+const DB_NAME='guo-wang-reader-db', STORE='books', BOOK_KEY='main';
+const PREF_KEY='guo-wang-reader-prefs';
+
+function esc(s){return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function openDB(){
+ return new Promise((resolve,reject)=>{
+  const req=indexedDB.open(DB_NAME,1);
+  req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(STORE))req.result.createObjectStore(STORE);};
+  req.onsuccess=()=>resolve(req.result);
+  req.onerror=()=>reject(req.error);
+ });
+}
+async function saveBook(buffer,name){
+ const db=await openDB();
+ await new Promise((resolve,reject)=>{
+  const tx=db.transaction(STORE,'readwrite');
+  tx.objectStore(STORE).put({buffer,name,savedAt:Date.now()},BOOK_KEY);
+  tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);
+ });
+ db.close();
+}
+async function loadBook(){
+ const db=await openDB();
+ const item=await new Promise((resolve,reject)=>{
+  const req=db.transaction(STORE,'readonly').objectStore(STORE).get(BOOK_KEY);
+  req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error);
+ });
+ db.close();return item;
+}
+async function deleteBook(){
+ const db=await openDB();
+ await new Promise((resolve,reject)=>{
+  const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).delete(BOOK_KEY);
+  tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);
+ });
+ db.close();
+}
+function savePrefs(){
+ try{localStorage.setItem(PREF_KEY,JSON.stringify({current,fontSize,light:document.body.classList.contains('light')}));}catch(e){}
+}
+function loadPrefs(){
+ try{const p=JSON.parse(localStorage.getItem(PREF_KEY)||'{}');fontSize=Math.min(24,Math.max(13,Number(p.fontSize)||18));if(p.light)document.body.classList.add('light');return p;}catch(e){return {};}
+}
+function headingKind(text){
+ const t=text.trim();
+ if(/^Bagian\s+(Satu|Kedua|Ketiga|Keempat|[0-9]+)/i.test(t))return 'section';
+ if(/^\((satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh|sebelas|dua belas|tigabelas|empat belas|limabelas|enambelas|xvi|\d+)\)(?:\s*\(Bab Bonus\))?$/i.test(t))return 'chapter';
+ if(/^\(\d+\)\s*\(Bab Bonus\)$/i.test(t))return 'chapter';
+ return '';
+}
+function splitText(text){
+ const paras=text.replace(/\r/g,'').split(/\n+/).map(x=>x.trim()).filter(Boolean);
+ const out=[];let page=[];tocEntries=[];
+ for(const p of paras){
+  const kind=headingKind(p);
+  let chunks=[];if(p.length>900){let rest=p;while(rest.length>900){let cut=rest.lastIndexOf(' ',900);if(cut<400)cut=900;chunks.push(rest.slice(0,cut));rest=rest.slice(cut).trim();}if(rest)chunks.push(rest);}else chunks=[p];
+  if(kind&&page.length&&page.join(' ').length>pageSize*.72){out.push(page);page=[];}
+  if(kind)tocEntries.push({page:out.length,title:p,kind});
+  for(const chunk of chunks){const len=page.join(' ').length+chunk.length;if(len>pageSize&&page.length){out.push(page);page=[];}page.push(chunk);}
+ }
+ if(page.length)out.push(page);return out.length?out:[['Dokumen tidak berisi teks yang dapat dibaca.']];
+}
+function showCover(){
+ $('welcome').style.display='none';$('cover').style.display='flex';$('stage').style.display='none';$('controls').style.display='none';$('bottom').style.display='none';$('progressbox').style.display='none';$('hint').style.display='none';$('tocbtn').style.display='none';
+ $('readbtn').textContent=current>0?'Lanjutkan membaca':'Mulai membaca';
+}
+function showReader(){
+ $('welcome').style.display='none';$('cover').style.display='none';$('stage').style.display='flex';$('controls').style.display='flex';$('bottom').style.display='flex';$('progressbox').style.display='block';$('hint').style.display='block';$('tocbtn').style.display='inline-block';
+ makeToc();render();
+}
+function render(){
+ const p=pages[current]||[];
+ $('content').innerHTML=p.map(x=>`<p>${esc(x)}</p>`).join('');$('content').scrollTop=0;
+ $('pageno').textContent=`— ${current+1} —`;
+ $('counter').textContent=`${current+1} / ${pages.length}`;
+ $('progress').style.width=`${(current+1)/pages.length*100}%`;
+ $('prev').disabled=$('prev2').disabled=current===0;
+ $('next').disabled=$('next2').disabled=current===pages.length-1;
+ $('content').style.fontSize=fontSize+'px';
+ savePrefs();
+}
+function move(n){const next=current+n;if(next<0||next>=pages.length)return;current=next;lastDirection=n;$('content').classList.remove('turn-next','turn-prev');void $('content').offsetWidth;$('content').classList.add(n>0?'turn-next':'turn-prev');render();}
+function makeToc(){
+ $('toclist').innerHTML=tocEntries.length?tocEntries.map((h,i)=>`<button class="${h.kind==='section'?'section':''}" data-page="${h.page}">${esc(h.title)}</button>`).join(''):'<p style="color:#6d6254;text-align:center">Daftar isi belum ditemukan di dokumen.</p>';
+ $('toclist').querySelectorAll('button').forEach(b=>b.onclick=()=>{current=+b.dataset.page;showReader();$('toc').style.display='none';});
+}
+async function processDocx(buffer,restorePage=0){
+ if(!window.mammoth)throw new Error('Pembaca DOCX belum termuat. Periksa koneksi internet lalu muat ulang halaman.');
+ const result=await mammoth.extractRawText({arrayBuffer:buffer});
+ pages=splitText(result.value);current=Math.min(Math.max(0,restorePage),pages.length-1);
+ showCover();
+}
+$('file').addEventListener('change',async e=>{
+ const file=e.target.files[0];if(!file)return;
+ $('welcome').innerHTML='<h1>Menyimpan buku…</h1><p class="small">File disimpan di browser ini supaya tidak perlu dipilih lagi.</p>';
+ try{
+  const buf=await file.arrayBuffer();
+  await saveBook(buf,file.name);
+  current=0;savePrefs();
+  await processDocx(buf,0);
+ }catch(err){
+  $('welcome').style.display='block';$('welcome').innerHTML=`<h1>File belum bisa dibuka</h1><p>${esc(err.message||'Terjadi kesalahan.')}</p><label class="primary" for="file" style="display:inline-block;padding:12px 18px;border-radius:10px;cursor:pointer">Coba lagi</label>`;
+ }
+});
+$('prev').onclick=$('prev2').onclick=()=>move(-1);$('next').onclick=$('next2').onclick=()=>move(1);
+$('theme').onclick=()=>{document.body.classList.toggle('light');savePrefs();};
+$('fontplus').onclick=()=>{fontSize=Math.min(24,fontSize+1);render()};
+$('fontminus').onclick=()=>{fontSize=Math.max(13,fontSize-1);render()};
+$('tocbtn').onclick=()=>{$('toc').style.display='flex'};$('coverToc').onclick=()=>{$('toc').style.display='flex'};$('closetoc').onclick=()=>{$('toc').style.display='none'};
+$('readbtn').onclick=()=>showReader();
+$('back').onclick=async()=>{
+ if(!confirm('Ganti file novel? File lama akan dihapus dari penyimpanan browser.'))return;
+ try{await deleteBook();localStorage.removeItem(PREF_KEY);location.reload();}
+ catch(e){alert('Tidak bisa menghapus file tersimpan: '+e.message);}
+};
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight')move(1);if(e.key==='ArrowLeft')move(-1);if(e.key==='Escape')$('toc').style.display='none';});
+$('paper').addEventListener('touchstart',e=>startX=e.changedTouches[0].clientX,{passive:true});
+$('paper').addEventListener('touchend',e=>{let dx=e.changedTouches[0].clientX-startX;if(Math.abs(dx)>45)move(dx<0?1:-1);},{passive:true});
+$('paper').addEventListener('click',e=>{const r=$('paper').getBoundingClientRect();const x=e.clientX-r.left;if(x>r.width*.68)move(1);else if(x<r.width*.32)move(-1);});
+
+(async function init(){
+ const prefs=loadPrefs();
+ try{
+  const saved=await loadBook();
+  if(saved&&saved.buffer){
+   $('welcome').innerHTML='<h1>Membuka novel…</h1><p class="small">Mengambil file yang sudah tersimpan di browser.</p>';
+   await processDocx(saved.buffer,prefs.current||0);
+  }
+ }catch(err){
+  $('welcome').style.display='block';
+  $('welcome').innerHTML='<h1>Penyimpanan tidak tersedia</h1><p class="small">Browser tidak dapat membaca file tersimpan. Coba pilih ulang file DOCX.</p><label class="primary" for="file" style="display:inline-block;padding:12px 18px;border-radius:10px;cursor:pointer">Pilih file DOCX</label>';
+ }
+})();
+</script>
+</body></html>
